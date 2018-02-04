@@ -1,20 +1,22 @@
 #ifndef TIMED_H
 #define TIMED_H
 
-class Timed
+#include "AbstractTimer.h"
+
+class Timed : public AbstractTimer
 {
 public:
-  Timed(int pin);
+  Timed(int pin,int interval);
   void off();
   void on(void);
-  void update(unsigned long nowMillis);
+  void triggered();
   void toggle(void);
+
 
 private:
   int _pin;
   int state;
-  volatile unsigned long previousMillis;    // will store last time LED was updated
-  int updateInterval;
+
 };
 
 #endif

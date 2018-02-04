@@ -9,7 +9,10 @@ void setup() {
 
 }
 
-Timed t(13);
+#define LED1 13
+#define INTERVAL1 1000
+
+Timed t(LED1,INTERVAL1);
 
 void loop() {
   // put your main code here, to run repeatedly:

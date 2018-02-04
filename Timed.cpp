@@ -13,20 +13,17 @@ void Timed::off() {
   state = 0;
 }
 
-void Timed::update(unsigned long nowMillis) {
-  if ((nowMillis - previousMillis) > updateInterval) {
-    previousMillis = nowMillis;
-    Timed::toggle();
-  }
+void Timed::triggered() {
+    toggle();
 }
 
 void Timed::toggle(void) {
   if (state == 1) off(); else on();
 }
 
-Timed::Timed(int pin) {
+Timed::Timed(int pin, int interval) {
   _pin = pin;
   pinMode(_pin, OUTPUT);
-  updateInterval = 1000;
+  updateInterval = interval;
   previousMillis = 0;
 }
