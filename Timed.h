@@ -11,11 +11,13 @@ public:
   void on(void);
   void triggered();
   void toggle(void);
+  void stopActions();
 
 
 private:
   int _pin;
-  int state;
+  int _state;
+  int count = 0;
 
 };
 

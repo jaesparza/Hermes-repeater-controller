@@ -8,10 +8,14 @@ class AbstractTimer
 {
 public:
   virtual void triggered() = 0;
+  virtual void stopActions() = 0;
   void update(unsigned long newMillis);
   volatile unsigned long previousMillis;
   int updateInterval;
 
+  void arm();
+  void stop();
+  int _active;
 private:
 
 };

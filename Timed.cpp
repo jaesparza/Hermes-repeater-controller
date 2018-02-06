@@ -4,21 +4,34 @@
 #include "Arduino.h"
 
 void Timed::on(void) {
-  digitalWrite(_pin, 1);
-  state = 1;
+  digitalWrite(_pin, HIGH);
+  _state = 1;
 }
 
 void Timed::off() {
-  digitalWrite(_pin, 0);
-  state = 0;
+  digitalWrite(_pin, LOW);
+  _state = 0;
 }
 
 void Timed::triggered() {
+  if (count < 5) {
     toggle();
+    count = count +1;
+    Serial.println("counting");
+    }
+  else {
+    stop();
+    Serial.println("Stopped");
+  }
+
 }
 
 void Timed::toggle(void) {
-  if (state == 1) off(); else on();
+  if (_state == 1) off(); else on();
+}
+
+void Timed::stopActions() {
+  off();
 }
 
 Timed::Timed(int pin, int interval) {
@@ -26,4 +39,6 @@ Timed::Timed(int pin, int interval) {
   pinMode(_pin, OUTPUT);
   updateInterval = interval;
   previousMillis = 0;
+  _state = 0;
+  count = 0;
 }
