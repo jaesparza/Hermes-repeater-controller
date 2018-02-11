@@ -11,7 +11,7 @@ public:
   virtual void stopActions() = 0;
   void update(unsigned long newMillis);
   volatile unsigned long previousMillis;
-  int updateInterval;
+  int _updateInterval;
 
   void arm();
   void stop();

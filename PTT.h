@@ -10,11 +10,16 @@ public:
   void release();
   void tx();
   void triggered();
+  void requestRelease();
+  void stopActions();
 
 
 private:
   int _pin;
   int _releaseDelay;
+  int _releasing;
+  int _state;
+  int _releaseRequested;
 
 };
 

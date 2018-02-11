@@ -37,7 +37,7 @@ void Timed::stopActions() {
 Timed::Timed(int pin, int interval) {
   _pin = pin;
   pinMode(_pin, OUTPUT);
-  updateInterval = interval;
+  _updateInterval = interval;
   previousMillis = 0;
   _state = 0;
   count = 0;
