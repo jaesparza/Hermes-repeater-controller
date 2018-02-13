@@ -20,6 +20,11 @@ void AbstractTimer::update(unsigned long nowMillis) {
   }
 }
 
+void AbstractTimer::resetTimer() {
+  stop();
+  arm();
+}
+
 void AbstractTimer::arm() {
   _active = 1;
   previousMillis = 0;

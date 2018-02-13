@@ -12,9 +12,14 @@ volatile unsigned long currentMillis;
 #define FAN_OUT   12
 #define FAN_TIME 5000
 
+#define REPEATER_IDLE 0
+#define REPEATER_TX   1
+
 QSOin inQSO(QSO_IN);
 PTT ptt(LED1,INTERVAL1);
 FAN fan(FAN_OUT, FAN_TIME);
+
+int state;
 
 void setup() {
   OCR0A = 0xAF;
@@ -28,18 +33,34 @@ void setup() {
   Serial.println("Started");
   ptt.release();
   fan.off();
+//  state = REPEATER_IDLE;
 }
+
+
 
 void loop() {
   
   if (inQSO.getState()== 0) {
     ptt.tx();
-    fan.on();  
+    fan.on();
   }
   else {
     ptt.requestRelease();
     fan.requestOff();
   }
+
+
+// lacking repeater holding state ... 
+/*
+  switch(state) {
+    case REPEATER_IDLE:
+            
+    break;
+    case REPEATER_TX:
+        fan.on();  
+    break;
+  }
+  */
 }
 
 // ISR generated every millisecond 

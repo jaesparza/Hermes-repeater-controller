@@ -3,6 +3,12 @@
 
 #include "AbstractTimer.h"
 
+#define RELEASE_REQUESTED 1
+
+#define STATE_RX 0
+#define STATE_TX 1
+
+
 class PTT : public AbstractTimer
 {
 public:

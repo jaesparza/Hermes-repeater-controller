@@ -7,15 +7,15 @@
 void PTT::tx()
 {
   digitalWrite(_pin, LOW);
-  _state = 1;
+  _state = STATE_TX;
 }
 
 void PTT::requestRelease()
 {
-  if (_state == 1) { // if the system is in tx
-    if (_releaseRequested == 0) {
+  if (_state == STATE_TX) { // if the system is in tx
+    if (_releaseRequested == !RELEASE_REQUESTED) {
       arm();
-      _releaseRequested = 1;
+      _releaseRequested = RELEASE_REQUESTED;
     }
   }
 }
@@ -23,8 +23,8 @@ void PTT::requestRelease()
 void PTT::release()
 {
   digitalWrite(_pin, HIGH);
-  _releaseRequested = 0;
-  _state = 0;
+  _releaseRequested = !RELEASE_REQUESTED;
+  _state = STATE_RX;
   Serial.println("Released");
 }
 
@@ -37,8 +37,8 @@ PTT::PTT(int pin, int releaseDelay)
 {
   _pin = pin;
   _updateInterval = releaseDelay;
-  _releaseRequested = 0;
-  _state = 0;
+  _releaseRequested = !RELEASE_REQUESTED;
+  _state = STATE_RX;
 }
 
 void PTT::stopActions() {
