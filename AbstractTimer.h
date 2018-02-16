@@ -4,11 +4,12 @@
 #define ABS_TIMER
 
 
+// One-shot timer
 class AbstractTimer
 {
 public:
   virtual void triggered() = 0;
-  virtual void stopActions() = 0;
+  virtual void stopActions();
   void update(unsigned long newMillis);
   volatile unsigned long previousMillis;
    

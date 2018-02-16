@@ -8,6 +8,8 @@ void PTT::tx()
 {
   digitalWrite(_pin, LOW);
   _state = STATE_TX;
+  _releaseRequested = 0;
+  stop();
 }
 
 void PTT::requestRelease()

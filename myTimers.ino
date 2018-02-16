@@ -50,4 +50,5 @@ SIGNAL(TIMER0_COMPA_vect)
   currentMillis = millis();
   ptt.update(currentMillis);
   fan.update(currentMillis);
+  pttControl.update(currentMillis);
 } 

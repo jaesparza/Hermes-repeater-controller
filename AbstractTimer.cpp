@@ -4,7 +4,7 @@
 #include "Arduino.h"
 
 void AbstractTimer::update(unsigned long nowMillis) {
-  if (previousMillis == 0) { previousMillis = nowMillis; Serial.println("Millis reseted");}
+  if (previousMillis == 0) { previousMillis = nowMillis; }
   if (((nowMillis - previousMillis) > _updateInterval) && (_active == 1)) {
     Serial.println("Current value of millis is: ");
     Serial.println(nowMillis);
@@ -26,8 +26,10 @@ void AbstractTimer::resetTimer() {
 }
 
 void AbstractTimer::arm() {
+  if (_active == 0) {
+    previousMillis = 0; 
+  }
   _active = 1;
-  previousMillis = 0;
 }
 
 void AbstractTimer::stop() {
