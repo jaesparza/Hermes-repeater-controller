@@ -15,22 +15,22 @@ void FAN::requestOff() {
     if (_releaseRequested == 0) { // Release not requested
         arm();    
         _releaseRequested =1;
-        Serial.println("Release has been requested");
+        Serial.println("FAN Release has been requested");
     }
-  //  else {
-   //   resetTimer();
-    //}
   }
 }
 
 void FAN::on() {
   digitalWrite(_pin, HIGH);
   _fanState = 1;
+  _releaseRequested = 0;
+  stop();
 }
 
 void FAN::off() {
   digitalWrite(_pin, LOW);
   _fanState = 0;
+  _releaseRequested = 0;
 }
 
 void FAN::triggered() {

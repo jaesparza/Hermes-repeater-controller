@@ -4,6 +4,8 @@
 #include "QSOin.h"
 #include "FAN.h"
 
+#include "PTTController.h"
+
 volatile unsigned long currentMillis;
 
 #define LED1 13
@@ -12,12 +14,14 @@ volatile unsigned long currentMillis;
 #define FAN_OUT   12
 #define FAN_TIME 5000
 
-#define REPEATER_IDLE 0
-#define REPEATER_TX   1
+//#define REPEATER_IDLE 0
+//#define REPEATER_TX   1
 
 QSOin inQSO(QSO_IN);
 PTT ptt(LED1,INTERVAL1);
 FAN fan(FAN_OUT, FAN_TIME);
+
+PTTController pttControl(&ptt,&inQSO,&fan);
 
 int state;
 
@@ -36,31 +40,8 @@ void setup() {
 //  state = REPEATER_IDLE;
 }
 
-
-
 void loop() {
-  
-  if (inQSO.getState()== 0) {
-    ptt.tx();
-    fan.on();
-  }
-  else {
-    ptt.requestRelease();
-    fan.requestOff();
-  }
-
-
-// lacking repeater holding state ... 
-/*
-  switch(state) {
-    case REPEATER_IDLE:
-            
-    break;
-    case REPEATER_TX:
-        fan.on();  
-    break;
-  }
-  */
+  pttControl.runSTM();  
 }
 
 // ISR generated every millisecond 
