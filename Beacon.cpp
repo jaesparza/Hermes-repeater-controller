@@ -22,7 +22,26 @@ void Beacon::init()
   
   _dfPlayer->EQ(DFPLAYER_EQ_NORMAL);
   _dfPlayer->volume(20);  //Set volume value. From 0 to 30
+
+//  attachInterrupt(digitalPinToInterrupt(IRQ_BEACON), Beacon::beaconISR, RISING);
 }
+
+
+void Beacon::setState(int s)
+{
+  _sent = s;  
+}
+
+int Beacon::getState()
+{
+  return _sent;
+}
+
+/*
+void Beacon::beaconISR()
+{
+    
+}*/
 
 void Beacon::playShort()
 {

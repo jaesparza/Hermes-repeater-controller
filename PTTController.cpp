@@ -1,5 +1,4 @@
 
-
 #include "PTTController.h"
 
 PTTController::PTTController(PTT * ptt, QSOin * qsoIn, FAN * fan) {
