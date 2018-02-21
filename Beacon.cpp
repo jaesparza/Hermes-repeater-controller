@@ -34,6 +34,7 @@ void Beacon::setState(int s)
 
 int Beacon::getState()
 {
+  _sent = digitalRead(IRQ_BEACON);
   return _sent;
 }
 

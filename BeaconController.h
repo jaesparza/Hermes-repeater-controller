@@ -22,6 +22,7 @@ class BeaconController : public AbstractTimer
     void triggered();
     void stopActions();
     Beacon * _beacon;
+    bool printed = false;
 
  
 };

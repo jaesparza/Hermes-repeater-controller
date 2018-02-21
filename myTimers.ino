@@ -47,6 +47,8 @@ PTTController pttControl(&ptt,&inQSO,&fan);
 Beacon * myBeacon;
 BeaconController * beaconController;
 
+byte busyBeacon = false;
+
 void setup() {
   pinMode(PTT_OUT, OUTPUT);
   pinMode(QSO_IN, INPUT);
@@ -62,7 +64,7 @@ void setup() {
   myBeacon->init();
   delay(2000); // Give some time to complete the initialization (Needed!)
 
-  attachInterrupt(digitalPinToInterrupt(IRQ_BEACON), beacon_ISR, RISING);
+  //attachInterrupt(digitalPinToInterrupt(IRQ_BEACON), beacon_ISR, RISING);
   
   beaconController = new BeaconController(BEACON_TIME,myBeacon);
 
@@ -73,16 +75,29 @@ void setup() {
 
 void beacon_ISR () { // Consider making this an abstract class interruptable, and have Beacon inheriting from it!
   //myBeacon->setState(BEACON_SENT);
- // ATOMIC_BLOCK(ATOMIC_RESTORESTATE) // variable being changed from an interrupt context, so, be atomic
- // {
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) // variable being changed from an interrupt context, so, be atomic
+ {
     beaconController->_state = BEACON_IDLE_ST; // FIXME, this interrupt seems to be triggered ?!?!
-  //}
-  beaconController->arm();
+    beaconController->arm();
+    Serial.println("INTERRUPT!!");
+ }
 }
 
 bool finalInit = false;
 
 void loop() {
+
+/*
+  busyBeacon = digitalRead(IRQ_BEACON);
+
+  if(busyBeacon == false) 
+  {
+    beaconController->_state = BEACON_TX_ST;
+  }
+  else 
+  {
+    beaconController->_state = BEACON_IDLE_ST;
+  } */
 
   if (finalInit == false) { // For initialization outside the void setup function
       beaconController->arm();
@@ -92,6 +107,8 @@ void loop() {
   // Run the control state machines (and do not do much more here!)
   pttControl.runSTM();
   beaconController->runSTM();
+
+  
 }
 
 
