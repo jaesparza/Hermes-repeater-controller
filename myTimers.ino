@@ -6,14 +6,18 @@
  *   - FAN control: Swithc FAN on for a period of time once radio is activated in TX:
  *   - Dual Beacon control: Launches either short or long beacon depending if QSO is on-going or not.
  * 
- * Developed in Cpp for the Arduino platform. Fits and works well in the smallest 8-bit MCU of the family (Atmega168)
+ * Developed in Cpp for the Arduino platform. 
+ * Fits and works well in the smallest 8-bit MCU of the family (Atmega168) clocked at 16 MHz.
  * 
  * Author:  José A. E. Isasa - jaesparza@gmail.com
  *          OZ/EA2ECV 
  *          
- * Developed for the repeater section of Union de Radioaficionados Españoles - Zaragoza branch
+ * Developed for the repeater task force of Union de Radioaficionados Españoles URE - Zaragoza branch
  *
  * */
+
+// Repeater configuration file
+#include "Repeater.h"
 
 // HAL classes
 #include "PTT.h"
@@ -25,100 +29,79 @@
 #include "PTTController.h"
 #include "BeaconController.h"
 
-#include <util/atomic.h>
-
-// Configure the pins as used
-#define PTT_OUT       13
-#define QSO_IN        11
-#define FAN_OUT       12
-
-// Timeouts
-#define PTT_TIME 2000
-#define FAN_TIME 5000
-#define BEACON_TIME 5000
-
 volatile unsigned long currentMillis;
 
-QSOin inQSO(QSO_IN);
-PTT ptt(PTT_OUT,PTT_TIME);
-FAN fan(FAN_OUT, FAN_TIME);
-PTTController pttControl(&ptt,&inQSO,&fan);
-
+// Pointers to the Hardware Abstraction Layer class instances
 Beacon * myBeacon;
+QSOin * inQSO;
+PTT * ptt;
+FAN * fan;
+
+// Pointers to the controller class instances
+PTTController * pttControl;
 BeaconController * beaconController;
 
-byte busyBeacon = false;
+// Global to indicate the state of the initialization between setup and loop contexts
+bool finalInit = ~POST_SETUP_COMPLETE;
 
 void setup() {
-  pinMode(PTT_OUT, OUTPUT);
-  pinMode(QSO_IN, INPUT);
-  pinMode(FAN_OUT, OUTPUT);
-  pinMode(IRQ_BEACON, INPUT); // FIXME: are pull ups needed in here?
-
+    
+  setupIOs();
+  
   Serial.begin(9600);
   Serial.println("Repeater Starting");
-  ptt.release();
-  fan.off();
-  
+    
+  // Instantiate HAL
+  inQSO = new QSOin(QSO_IN);
+  ptt= new PTT(PTT_OUT,PTT_TIME);
+  fan = new FAN(FAN_OUT, FAN_TIME);
   myBeacon = new Beacon();
+
   myBeacon->init();
-  delay(2000); // Give some time to complete the initialization (Needed!)
+  delay(INIT_DELAY); // Give some time to complete the initialization (Needed!)
 
-  //attachInterrupt(digitalPinToInterrupt(IRQ_BEACON), beacon_ISR, RISING);
-  
+  // Instantiate controllers
   beaconController = new BeaconController(BEACON_TIME,myBeacon);
-
-  OCR0A = 0xAF;  // Magic timer setup and IQR setup
-  TIMSK0 |= _BV(OCIE0A); // Magic timer setup and IQR setup (II)
-
+  pttControl = new PTTController(ptt,inQSO,fan,MAX_PTT_DOWN_TIME);
+  
+  setupTimer();
 }
-
-void beacon_ISR () { // Consider making this an abstract class interruptable, and have Beacon inheriting from it!
-  //myBeacon->setState(BEACON_SENT);
-  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) // variable being changed from an interrupt context, so, be atomic
- {
-    beaconController->_state = BEACON_IDLE_ST; // FIXME, this interrupt seems to be triggered ?!?!
-    beaconController->arm();
-    Serial.println("INTERRUPT!!");
- }
-}
-
-bool finalInit = false;
 
 void loop() {
 
-/*
-  busyBeacon = digitalRead(IRQ_BEACON);
-
-  if(busyBeacon == false) 
-  {
-    beaconController->_state = BEACON_TX_ST;
-  }
-  else 
-  {
-    beaconController->_state = BEACON_IDLE_ST;
-  } */
-
-  if (finalInit == false) { // For initialization outside the void setup function
+  if (finalInit != POST_SETUP_COMPLETE) { // For initialization outside the void setup function
       beaconController->arm();
-      finalInit = true;    
-  }
+      finalInit = POST_SETUP_COMPLETE;    
+  } // Will run only once
   
   // Run the control state machines (and do not do much more here!)
-  pttControl.runSTM();
+  pttControl->runSTM();
   beaconController->runSTM();
 
-  
+  // Long functions will affect real-time performnace.
+  // Since the real-time constraints in this application are soft this is not an issue.
 }
 
-
-
-// ISR generated every millisecond 
+// ISR invoked every millisencond
+// Updated notion of time provided to all the classes that implement abstract timer.
 SIGNAL(TIMER0_COMPA_vect) 
 {
   currentMillis = millis();
-  ptt.update(currentMillis);
-  fan.update(currentMillis);
-  pttControl.update(currentMillis);
+  ptt->update(currentMillis);
+  fan->update(currentMillis);
+  pttControl->update(currentMillis);
   beaconController->update(currentMillis);
 } 
+
+void setupIOs() {
+  pinMode(PTT_OUT, OUTPUT);
+  pinMode(QSO_IN, INPUT);
+  pinMode(FAN_OUT, OUTPUT);
+  pinMode(IRQ_BEACON, INPUT);
+}
+
+void setupTimer() {
+  //OCRn =  [ (clock_speed / Prescaler_value) * Desired_time_in_Seconds ] - 1
+  OCR0A = 0xAF;  // Magic timer setup and IQR setup
+  TIMSK0 |= _BV(OCIE0A); // Magic timer setup and IQR setup (II)
+}

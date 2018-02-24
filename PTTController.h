@@ -6,7 +6,7 @@
 #include "QSOin.h"
 #include "FAN.h"
 
-#define MAX_PTT_DOWN 6000
+
 
 #define MODE_IDLE     0
 #define MODE_TX       1
@@ -16,7 +16,7 @@ class PTTController : public AbstractTimer
 {
 public:
 
-  PTTController(PTT * ptt, QSOin * qsoIn, FAN * fan);
+  PTTController(PTT * ptt, QSOin * qsoIn, FAN * fan,int timeMax);
 
   void runSTM();
   void triggered();

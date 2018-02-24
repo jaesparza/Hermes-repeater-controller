@@ -7,6 +7,8 @@ FAN::FAN(int pin, int extraTime) {
   _updateInterval = extraTime;
   _releaseRequested = 0;
   _fanState = 0;
+
+  this->off();
 }
 
 // Start the timer so the fan will stay on
@@ -39,7 +41,5 @@ void FAN::triggered() {
   _releaseRequested = 0;
 }
 
-void FAN::stopActions() {
-  
-}
+void FAN::stopActions() {}
 

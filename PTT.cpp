@@ -41,6 +41,8 @@ PTT::PTT(int pin, int releaseDelay)
   _updateInterval = releaseDelay;
   _releaseRequested = !RELEASE_REQUESTED;
   _state = STATE_RX;
+
+  this->release();
 }
 
 void PTT::stopActions() {

@@ -2,42 +2,45 @@
 
 #include "BeaconController.h"
 
-
 void BeaconController::triggered() {
-  // cli();
+
   Serial.println("Beacon timer expired: ");
 
-  //_beacon->setState(BEACON_SENDING); // <--- FIXME Shaky over here... Consider disabling IRQ
+   _beacon->setState(BEACON_SENDING);
   _beacon->playShort();
-  
+
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
   {
-    _state = BEACON_TX_ST;
-  }
-   Serial.print(_state);
-  //sei();
+    _state = 0;
+   Serial.println("Transiting: ");
+   Serial.print(millis());
+   }
 }
 
-void BeaconController::stopActions() {
-  //arm();
-  Serial.println("Beacon timer re-armed");
-}
+void BeaconController::stopActions() {}
 
 void BeaconController::runSTM() {
-  
-  byte myState;
-  
-  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) // variable being changed from an interrupt context, so, be atomic
-  {
-    myState = _state;
-  }
-
-  switch(myState) {
-    case BEACON_IDLE_ST:
-        Serial.println("## IDLE");
+  switch(_state) {
+    case 1:
+        if (printed == false) {
+        Serial.print("## IDLE");
+          printed = true;
+        }
     break;
-    case BEACON_TX_ST:
-        Serial.print("## SENDING");
+    case 0:
+        printed = false;
+        Serial.println("Beacon on TX");
+        if (_beacon->getState() == 0)
+        {
+          Serial.println("## SENDING");
+        }
+        else
+        {
+          Serial.println("TX done moving on to idle");
+          Serial.print(millis());
+          _state = 1;
+          arm();
+         }
     break;
   } 
 }

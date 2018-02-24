@@ -1,11 +1,11 @@
 
 #include "PTTController.h"
 
-PTTController::PTTController(PTT * ptt, QSOin * qsoIn, FAN * fan) {
+PTTController::PTTController(PTT * ptt, QSOin * qsoIn, FAN * fan, int timeMax) {
   _ptt = ptt;
   _qsoIn = qsoIn;
   _fan = fan;
-  _updateInterval = MAX_PTT_DOWN;
+  _updateInterval = timeMax;
   _state = 0;
 }
 

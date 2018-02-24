@@ -15,16 +15,13 @@ class BeaconController : public AbstractTimer
    public:
     BeaconController(int updateInterval,Beacon * b);
     void runSTM();
-
-    volatile byte _state; // FIXME: shall this be volatile??
+    volatile byte _state;
 
   private:
     void triggered();
     void stopActions();
     Beacon * _beacon;
     bool printed = false;
-
- 
 };
 
 #endif
