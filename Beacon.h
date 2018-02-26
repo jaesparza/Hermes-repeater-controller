@@ -6,13 +6,10 @@
 #include "Arduino.h"
 #include "SoftwareSerial.h"
 #include "DFRobotDFPlayerMini.h"
+#include "Repeater.h"
 
-#define SOFT_TX     9
-#define SOFT_RX     8
-#define IRQ_BEACON  2
-
-
-#define BEACON_SENDING 1
+#define BEACON_SENDING        1 // This remains to be refactored...
+//#define BEACON_NOT_SENDING    0
 #define SHORT_BEACON_NUMBER 3
 #define LONG_BEACON_NUMBER 1
 

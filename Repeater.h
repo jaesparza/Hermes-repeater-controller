@@ -5,6 +5,9 @@
 #define PTT_OUT                 13
 #define QSO_IN                  11
 #define FAN_OUT                 12
+#define SOFT_TX     9
+#define SOFT_RX     8
+#define IRQ_BEACON  2
 
 // Timeouts defined in milliseconds
 #define PTT_TIME              2000

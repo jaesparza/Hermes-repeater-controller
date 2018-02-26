@@ -6,8 +6,6 @@
 #include "QSOin.h"
 #include "FAN.h"
 
-
-
 #define MODE_IDLE     0
 #define MODE_TX       1
 #define MODE_HOLDING  2

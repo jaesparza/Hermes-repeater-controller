@@ -7,6 +7,14 @@ void BeaconController::triggered() {
   Serial.println("Beacon timer expired: ");
 
    _beacon->setState(BEACON_SENDING);
+
+   // Determine if there is a QSO on-going or not
+   // If there is QSO
+   //   -> maintain PTT 
+   //   -> launch short beacon
+   // If there is no QSO 
+   //   -> request and hold PTT until the beacon has been launched completely
+   //   -> launch long beacon
   _beacon->playShort();
 
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
@@ -21,13 +29,13 @@ void BeaconController::stopActions() {}
 
 void BeaconController::runSTM() {
   switch(_state) {
-    case 1:
+    case BEACON_TX_ST:
         if (printed == false) {
         Serial.print("## IDLE");
           printed = true;
         }
     break;
-    case 0:
+    case BEACON_IDLE_ST:
         printed = false;
         Serial.println("Beacon on TX");
         if (_beacon->getState() == 0)

@@ -10,7 +10,6 @@ PTTController::PTTController(PTT * ptt, QSOin * qsoIn, FAN * fan, int timeMax) {
 }
 
 void PTTController::runSTM() {
-
   switch(_state) {
     case MODE_IDLE:
          _ptt->requestRelease();
