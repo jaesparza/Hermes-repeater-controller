@@ -12,7 +12,7 @@
 // Timeouts defined in milliseconds
 #define PTT_TIME              2000
 #define FAN_TIME              5000
-#define BEACON_TIME           5000
+#define BEACON_TIME           50000
 #define MAX_PTT_DOWN_TIME     6000
 
 // Initialization delay configuration

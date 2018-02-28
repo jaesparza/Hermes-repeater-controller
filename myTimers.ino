@@ -42,7 +42,7 @@ PTTController * pttControl;
 BeaconController * beaconController;
 
 // Global to indicate the state of the initialization between setup and loop contexts
-bool finalInit = ~POST_SETUP_COMPLETE;
+bool finalInit = !POST_SETUP_COMPLETE;
 
 void setup() {
     
@@ -61,16 +61,18 @@ void setup() {
   delay(INIT_DELAY); // Give some time to complete the initialization (Needed!)
 
   // Instantiate controllers
-  beaconController = new BeaconController(BEACON_TIME,myBeacon);
   pttControl = new PTTController(ptt,inQSO,fan,MAX_PTT_DOWN_TIME);
-  
+  beaconController = new BeaconController(BEACON_TIME,myBeacon,inQSO,pttControl);
+ 
   setupTimer();
 }
 
 void loop() {
 
   if (finalInit != POST_SETUP_COMPLETE) { // For initialization outside the void setup function
-      beaconController->arm();
+      //beaconController->arm();
+      beaconController->init();
+      Serial.println("Final init done");
       finalInit = POST_SETUP_COMPLETE;    
   } // Will run only once
   
@@ -97,7 +99,7 @@ void setupIOs() {
   pinMode(PTT_OUT, OUTPUT);
   pinMode(QSO_IN, INPUT);
   pinMode(FAN_OUT, OUTPUT);
-  pinMode(IRQ_BEACON, INPUT);
+  pinMode(IRQ_BEACON, INPUT_PULLUP);
 }
 
 void setupTimer() {

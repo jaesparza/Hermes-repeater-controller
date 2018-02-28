@@ -32,7 +32,6 @@ void PTT::release()
 
 void PTT::triggered() {
   release();
-  Serial.println("Trigger called");
 }
 
 PTT::PTT(int pin, int releaseDelay)

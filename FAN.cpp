@@ -17,7 +17,6 @@ void FAN::requestOff() {
     if (_releaseRequested == 0) { // Release not requested
         arm();    
         _releaseRequested =1;
-        Serial.println("FAN Release has been requested");
     }
   }
 }
@@ -36,7 +35,6 @@ void FAN::off() {
 }
 
 void FAN::triggered() {
-  Serial.println("FAN off triggered");
   off();
   _releaseRequested = 0;
 }

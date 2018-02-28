@@ -11,16 +11,10 @@ void AbstractTimer::update(unsigned long nowMillis) {
  {
   if (previousMillis == 0) { previousMillis = nowMillis; }
   if (((nowMillis - previousMillis) > _updateInterval) && (_active == 1)) {
-    Serial.println("Current value of millis is: ");
-    Serial.println(nowMillis);
-    Serial.print("Value of previousMillis: ");
-    Serial.println(previousMillis);
-    Serial.print("Current interval is: ");
-    Serial.println(_updateInterval);
     previousMillis = nowMillis;
     //cli(); // disable interrupts
-    triggered();
     stop();
+    triggered();
     //sei(); // enable interrupts
   }
  }

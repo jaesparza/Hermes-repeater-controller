@@ -35,14 +35,11 @@ void Beacon::setState(int s)
 int Beacon::getState()
 {
   _sent = digitalRead(IRQ_BEACON);
+  Serial.println("##Beacon state: ");
+  Serial.print(_sent);
+  Serial.print("##");
   return _sent;
 }
-
-/*
-void Beacon::beaconISR()
-{
-    
-}*/
 
 void Beacon::playShort()
 {

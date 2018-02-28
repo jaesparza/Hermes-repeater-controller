@@ -8,8 +8,8 @@
 #include "DFRobotDFPlayerMini.h"
 #include "Repeater.h"
 
-#define BEACON_SENDING        1 // This remains to be refactored...
-//#define BEACON_NOT_SENDING    0
+#define BEACON_SENDING        0 // Level High when the beacon is not sending
+#define BEACON_NOT_SENDING    1
 #define SHORT_BEACON_NUMBER 3
 #define LONG_BEACON_NUMBER 1
 
@@ -20,7 +20,6 @@ class Beacon
     void init();
     void playShort();
     void playLong();
-    //void beaconISR();
     void setState(int s);
     int getState();
   private:
