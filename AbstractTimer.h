@@ -12,15 +12,12 @@ public:
   virtual void stopActions();
   void update(unsigned long newMillis);
   volatile unsigned long previousMillis;
-   
-  int _updateInterval;
-
   void arm();
   void stop();
   int _active;
   void resetTimer(); 
-private:
-
+protected:
+  unsigned long _updateInterval;
 };
 
 #endif

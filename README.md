@@ -1,26 +1,31 @@
+# The Hermes repeater controller
 ## Synopsis
-Hermes facilitates basic duplex repeater control functionalities without involving complex hardware or software. Hermes will control the three basic things that all repeaters have:
-* TX/RX - PTT control of TX radio depending on the state of the Carrier Operated Relay (COR) of the RX radio.
-* Fan control: turn on/off the fan depending on the state of TX radio.
-* Beacon control: launch different identifier beacons depending on the state of the repeater.
+The Hermes repeater controller delivers the basic functionality to manage a duplex repeater. In a nutshell, Hermes will:
 
-### Timers
+* Control the PTT in the TX radio
+* Activate/deactivate the repeater fan
+* Limit the TX time to keep greedy users under control
+* Launch periodically a short or a long beacon
 
-## Motivation
-During the Fall of 2017 an small task force started updating the VHF/UHF repeaters in Zaragoza, Spain. The Hermes controller was created to deliver a simple yet effective control software, that could run in inexpensive MCUs.
+## Configuration
+Default settings:
+
+* PTT is active low.
+* FAN is active high.
+* Time settings are defined in Repeater.h
+
+Additional details will be added in the future.
 
 ## Tests
-Hermes has been tested in an Atmega168. Through an ad-hoc testing jig. No automated/regression tests exist at the moment.
+Hermes has been tested in an Atmega168 8-bit microcontroller, mounted in an Arduino Duemilanove. Testing has been conducted in an ad-hoc test jig.
+
+No automated/regression tests exist at the moment.
 
 ## Contributors
+The control software has been written by
+José A. Esparza - [OZ/EA2ECV](https://www.qrz.com/db/ea2ecv)
 
-
-
-![picture alt](https://tienda.ure.es/img/p/3/6/36-thickbox_default.jpg "Title is optional")
-
-![picture alt](https://vignette.wikia.nocookie.net/doblaje/images/3/34/Hermes_.jpg/revision/latest/scale-to-width-down/180?cb=20120530121108&path-prefix=es "Title is optional")
-
+Additional team members working in the repeater updates are Roberto EA2EIE, Fernando EA2DLM and Dani EA2BB.
 
 ## Licenses
-Running Hermes drawing is taken from http://es.doblaje.wikia.com/wiki/Hermes - released under CC-BY-SA http://es.wikia.com/Licencia
-UREs logo rights belong to Union de Radioaficionados Españoles.
+The software is released under [Attribution CC BY](https://creativecommons.org/licenses/by/4.0/)

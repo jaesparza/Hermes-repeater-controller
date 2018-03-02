@@ -26,7 +26,6 @@ private:
   int _releasing;
   int _state;
   int _releaseRequested;
-
 };
 
 #endif

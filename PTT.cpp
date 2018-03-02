@@ -27,7 +27,6 @@ void PTT::release()
   digitalWrite(_pin, HIGH);
   _releaseRequested = !RELEASE_REQUESTED;
   _state = STATE_RX;
-  Serial.println("Released");
 }
 
 void PTT::triggered() {
@@ -44,6 +43,4 @@ PTT::PTT(int pin, int releaseDelay)
   this->release();
 }
 
-void PTT::stopActions() {
-
-}
+void PTT::stopActions() {}

@@ -15,7 +15,7 @@
 class BeaconController : public AbstractTimer
 {
    public:
-    BeaconController(int updateInterval,Beacon * b, QSOin * in, PTTController * pttController);
+    BeaconController(unsigned long updateInterval,Beacon * b, QSOin * in, PTTController * pttController);
     void runSTM();
     volatile byte _state;
     void init();

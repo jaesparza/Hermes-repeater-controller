@@ -5,11 +5,7 @@
 void BeaconController::triggered() {
 
   Serial.println("Beacon timer expired: ");
-
-   //_beacon->setState(BEACON_SENDING); // This should probably be a private method and have it invoked via wrapper to send beacon, e.g. send(short) or send(long)
-
-   // Determine if there is a QSO on-going or not
- 
+   // Determine if there is a QSO on-going or not 
    if (_qsoIn->getState() == QSO_ACTIVE) {   // If there is QSO
        //   -> maintain PTT 
        _pttController->externalPTTrequest();
@@ -69,7 +65,7 @@ void BeaconController::runSTM() {
   } 
 }
     
-BeaconController::BeaconController(int updateInterval, Beacon * b, QSOin * in, PTTController * pttController) 
+BeaconController::BeaconController(unsigned long updateInterval, Beacon * b, QSOin * in, PTTController * pttController) 
 {
   _updateInterval = updateInterval;
   _beacon = b;

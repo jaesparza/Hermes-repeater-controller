@@ -6,7 +6,7 @@
 class FAN : public AbstractTimer
 {
   public:
-    FAN(int pin, int extraTime);
+    FAN(int pin, unsigned long extraTime);
     void on();
     void requestOff();
     void triggered();

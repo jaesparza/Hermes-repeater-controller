@@ -2,7 +2,7 @@
 #include "FAN.h"
 #include "Arduino.h"
 
-FAN::FAN(int pin, int extraTime) {
+FAN::FAN(int pin, unsigned long extraTime) {
   _pin = pin;
   _updateInterval = extraTime;
   _releaseRequested = 0;

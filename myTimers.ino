@@ -10,7 +10,7 @@
  * Fits and works well in the smallest 8-bit MCU of the family (Atmega168) clocked at 16 MHz.
  * 
  * Author:  José A. E. Isasa - jaesparza@gmail.com
- *          OZ/EA2ECV 
+ *          OZ/EA2ECV
  *          
  * Developed for the repeater task force of Union de Radioaficionados Españoles URE - Zaragoza branch
  *
@@ -62,7 +62,7 @@ void setup() {
 
   // Instantiate controllers
   pttControl = new PTTController(ptt,inQSO,fan,MAX_PTT_DOWN_TIME);
-  beaconController = new BeaconController(BEACON_TIME,myBeacon,inQSO,pttControl);
+  beaconController = new BeaconController((unsigned long)BEACON_TIME,myBeacon,inQSO,pttControl);
  
   setupTimer();
 }
