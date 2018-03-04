@@ -4,8 +4,8 @@ before_install:
   - sleep 3
   - export DISPLAY=:1.0
   - wget https://github.com/arduino/Arduino/releases/download/1.8.5/Arduino-1.8.5.tar.xz
-  - tar xf arduino-1.6.5-linux64.tar.xz
-  - sudo mv arduino-1.6.5 /usr/local/share/arduino
+  - tar xf Arduino-1.8.5.tar.xz
+  - sudo mv Arduino-1.8.5 /usr/local/share/arduino
   - sudo ln -s /usr/local/share/arduino/arduino /usr/local/bin/arduino
 install:
 
