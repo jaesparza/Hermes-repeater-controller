@@ -5,7 +5,7 @@
 
 #include "Arduino.h"
 #include "SoftwareSerial.h"
-#include "DFRobotDFPlayerMini.h"
+#include "./libraries/DFRobotPlayer/DFRobotDFPlayerMini.h"
 #include "Repeater.h"
 
 #define BEACON_SENDING        0 // Level High when the beacon is not sending
