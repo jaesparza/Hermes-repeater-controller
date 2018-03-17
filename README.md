@@ -1,3 +1,4 @@
+[![Build Status](https://api.travis-ci.org/jaesparza/Hermes-repeater-controller.svg?branch=master)](https://travis-ci.org/jaesparza/Hermes-repeater-controller)
 # The Hermes repeater controller
 ## Synopsis
 The Hermes repeater controller delivers the basic functionality to manage a duplex repeater. In a nutshell, Hermes will:
