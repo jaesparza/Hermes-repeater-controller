@@ -3,8 +3,12 @@ before_install:
   wget https://raw.githubusercontent.com/platformio/platformio/develop/scripts/get-platformio.py
 install:
   sudo python get-platformio.py
+  ls
+  pwd
   platformio init --board uno
+  ls
 script:
+  pwd
   platformio run
 notifications:
   email:
