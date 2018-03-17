@@ -2,7 +2,7 @@ language: c
 before_install:
   wget https://raw.githubusercontent.com/platformio/platformio/develop/scripts/get-platformio.py
 install:
-  python get-platformio.py
+  sudo python get-platformio.py
   platformio init --board uno
 script:
   platformio run
