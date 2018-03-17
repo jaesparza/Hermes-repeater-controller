@@ -1,4 +1,4 @@
-# The Hermes repeater controller ![Build Status](https://api.travis-ci.org/jaesparza/Hermes-repeater-controller.svg?branch=master)](https://travis-ci.org/jaesparza/Hermes-repeater-controller)
+# The Hermes repeater controller ![Build Status](https://api.travis-ci.org/jaesparza/Hermes-repeater-controller.svg?branch=master)
 ## Synopsis
 The Hermes repeater controller delivers the basic functionality to manage a duplex repeater. In a nutshell, Hermes will:
 * Control the PTT in the TX radio
