@@ -17,6 +17,7 @@ Developed for the repeater task force of Unión de Radioaficionados Españoles (
 - [How it works](#how-it-works)
 - [Serial log](#serial-log)
 - [Project layout](#project-layout)
+- [Unit tests](#unit-tests)
 - [Testing and known issues](#testing-and-known-issues)
 - [Contributors](#contributors)
 - [License](#license)
@@ -64,9 +65,10 @@ pio run                                    # build for all boards
 pio run -e diecimilaatmega168 -t upload    # build and flash an ATmega168 Duemilanove
 pio run -e uno -t upload                   # build and flash an Arduino Uno
 pio device monitor -b 9600                 # watch the serial log
+pio test -e native                         # run the unit tests on the PC
 ```
 
-The boards are defined in `platformio.ini`. GitHub Actions builds both on every push and pull request.
+The boards are defined in `platformio.ini`. GitHub Actions builds both and runs the unit tests on every push and pull request.
 
 ## Configuration
 
@@ -132,13 +134,39 @@ src/
   Beacon.*              DFPlayer Mini driver wrapper
   AbstractTimer.*       one-shot software timer base class
   libraries/DFRobotPlayer/   bundled DFRobotDFPlayerMini library
-platformio.ini          PlatformIO boards
+test/
+  test_*/               unit test suites
+  fakes/                host stand-ins for Arduino.h, SoftwareSerial, util/atomic.h
+  fake_*.cpp            fake Arduino core and DFPlayer, shared by all suites
+platformio.ini          PlatformIO boards and the native test environment
 BACKLOG.md              code review findings and open follow-ups
 ```
 
+## Unit tests
+
+The logic runs on the PC under PlatformIO's `native` environment with the [Unity](https://www.throwtheswitch.org/unity) test framework:
+
+```sh
+pio test -e native                          # all suites
+pio test -e native -f test_ptt_controller   # one suite
+```
+
+The firmware classes are built unchanged against fakes of the hardware: `millis()`, the pins and the serial log are simulated in `test/fake_arduino.cpp`, and the DFPlayer library in `test/fake_dfplayer.cpp`. A test sets the COR and BUSY inputs, moves the clock on one millisecond at a time (running the timers' `update()` as the interrupt does, then the state machines as `loop()` does) and checks the PTT and fan pins. The controller tests use the real times from `src/Repeater.h`.
+
+| Suite | Covers |
+|---|---|
+| `test_abstract_timer` | One-shot timer: firing, re-arming, stopping |
+| `test_outputs` | PTT hang time and fan run-on |
+| `test_qsoin` | COR debounce |
+| `test_beacon` | DFPlayer wrapper: init, missing player, track numbers, BUSY pin |
+| `test_ptt_controller` | Relaying, hang time, TX time-out and holding, beacon keying |
+| `test_beacon_controller` | Beacon interval, short/long choice, start and length time-outs, missing player, beacons during a timed-out over |
+
+Not covered: `RepeaterControl.ino` (setup, the interrupt and watchdog wiring), the real DFPlayer library and timing on the AVR itself. On the PC `unsigned long` is 64 bits, so the 49-day `millis()` rollover of the AVR is not exercised.
+
 ## Testing and known issues
 
-Hermes was tested on an ATmega168 in an Arduino Duemilanove, in an ad hoc test jig. There are no unit tests. CI checks that the firmware compiles for both boards.
+Hermes was tested on an ATmega168 in an Arduino Duemilanove, in an ad hoc test jig. CI checks that the firmware compiles for both boards and that the unit tests pass.
 
 The fixes from the code review in [BACKLOG.md](BACKLOG.md) have not yet been tested on the repeater hardware. The open checks are listed at the end of that file.
 
