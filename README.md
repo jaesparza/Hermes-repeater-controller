@@ -1,4 +1,4 @@
-# The Hermes repeater controller ![Build Status](https://api.travis-ci.org/jaesparza/Hermes-repeater-controller.svg?branch=master)
+# The Hermes repeater controller [![Build](https://github.com/jaesparza/Hermes-repeater-controller/actions/workflows/build.yml/badge.svg)](https://github.com/jaesparza/Hermes-repeater-controller/actions/workflows/build.yml)
 ## Synopsis
 The Hermes repeater controller delivers the basic functionality to manage a duplex repeater. In a nutshell, Hermes will:
 * Control the PTT in the TX radio
@@ -17,7 +17,9 @@ Additional details will be added in the future.
 ## Tests
 Hermes has been tested in an Atmega168 8-bit microcontroller, mounted in an Arduino Duemilanove. Testing has been conducted in an ad-hoc test jig.
 
-At this point only a build test runs in travis. No unit tests have been developed yet.
+GitHub Actions builds the firmware with PlatformIO on every push and pull request, for the ATmega168 (`diecimilaatmega168`) and the Arduino Uno (`uno`). No unit tests have been developed yet.
+
+To build locally, install [PlatformIO](https://platformio.org/) and run `pio run` (or `pio run -e diecimilaatmega168` for one board).
 
 ## Contributors
 The control software has been written by
