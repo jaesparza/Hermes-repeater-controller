@@ -1,35 +1,153 @@
 # The Hermes repeater controller [![Build](https://github.com/jaesparza/Hermes-repeater-controller/actions/workflows/build.yml/badge.svg)](https://github.com/jaesparza/Hermes-repeater-controller/actions/workflows/build.yml)
-## Synopsis
-The Hermes repeater controller delivers the basic functionality to manage a duplex repeater. In a nutshell, Hermes will:
-* Control the PTT in the TX radio
-* Activate/deactivate the repeater fan
-* Limit the TX time to keep greedy users under control
-* Launch periodically a short or a long beacon
+
+Hermes is a minimal controller for a duplex amateur radio repeater. It runs on an Arduino with an ATmega168 or ATmega328P, and fits comfortably in the smaller ATmega168.
+
+Hermes:
+- **Keys the transmitter** while the receiver's COR (carrier operated relay) is active, and holds it for a short hang time after the signal drops.
+- **Runs the cooling fan** while transmitting and for a while afterwards.
+- **Limits transmit time.** A user who talks past the time-out is cut off until they stop transmitting.
+- **Plays a voice beacon** every 10 minutes from a DFPlayer Mini MP3 module: a short beacon during a QSO, a long one otherwise.
+
+Developed for the repeater task force of Unión de Radioaficionados Españoles (URE), Zaragoza branch.
+
+## Contents
+- [Hardware](#hardware)
+- [Building and flashing](#building-and-flashing)
+- [Configuration](#configuration)
+- [How it works](#how-it-works)
+- [Serial log](#serial-log)
+- [Project layout](#project-layout)
+- [Testing and known issues](#testing-and-known-issues)
+- [Contributors](#contributors)
+- [License](#license)
+
+## Hardware
+
+- Arduino board with an ATmega168 or ATmega328P at 16 MHz. Tested on an Arduino Duemilanove (ATmega168).
+- DFPlayer Mini MP3 module with a micro SD card, for the beacons.
+- Interface circuits from the Arduino to the repeater's receiver (COR), transmitter (PTT) and fan.
+
+### Wiring
+
+| Arduino pin | Direction | Connects to | Active level |
+|---|---|---|---|
+| 13 | Output | Transmitter PTT | Low = transmit |
+| 11 | Input | Receiver COR | Low = signal present (internal pull-up enabled) |
+| 12 | Output | Fan driver | High = fan on |
+| 9 | Output | DFPlayer RX (software serial TX) | – |
+| 8 | Input | DFPlayer TX (software serial RX) | – |
+| 2 | Input | DFPlayer BUSY | Low = playing (internal pull-up enabled) |
+
+Connect the DFPlayer's audio output to the transmitter's audio input.
+
+Pin 13 is also the Arduino's on-board LED. The bootloader flashes it after an external reset (reset button or USB serial connection), which may key the transmitter briefly. Power-on and watchdog resets skip the bootloader. See item #10 in [BACKLOG.md](BACKLOG.md).
+
+### Beacon audio
+
+The DFPlayer plays tracks by number:
+
+| Track | Beacon |
+|---|---|
+| 1 | Long beacon, played when the repeater is idle |
+| 3 | Short beacon, played during a QSO |
+
+The DFPlayer numbers tracks in the order the files were copied to the SD card, not by file name. Format the card as FAT32 and copy the files one at a time, in track order. Naming them `0001.mp3`, `0002.mp3`, `0003.mp3` keeps the order clear. Track 2 is not used.
+
+If the DFPlayer does not answer at startup (not connected, or no SD card), Hermes logs it and keeps working as a repeater, without beacons.
+
+## Building and flashing
+
+The firmware is built with [PlatformIO](https://platformio.org/). Install it (`pip install platformio`, or the PlatformIO extension for VS Code), then from the repository root:
+
+```sh
+pio run                                    # build for all boards
+pio run -e diecimilaatmega168 -t upload    # build and flash an ATmega168 Duemilanove
+pio run -e uno -t upload                   # build and flash an Arduino Uno
+pio device monitor -b 9600                 # watch the serial log
+```
+
+The boards are defined in `platformio.ini`. GitHub Actions builds both on every push and pull request.
 
 ## Configuration
-All settings are in `src/Repeater.h`. Defaults:
-* PTT is active low (pin 13).
-* FAN is active high (pin 12).
-* COR input is active low (pin 11), with the internal pull-up enabled and a 30 ms debounce.
-* TX time-out: 3 minutes. PTT hang time: 2 seconds. Fan run-on: 5 seconds.
-* Beacon every 10 minutes: short during a QSO, long otherwise, stopped if it runs past 2 minutes.
-* State changes are logged on the serial port at 9600 baud. Set `HERMES_DEBUG` to `0` to turn this off.
-* A 2-second watchdog resets the controller if it stops responding.
 
-Additional details will be added in the future.
+All settings are in [`src/Repeater.h`](src/Repeater.h). Change them there and rebuild.
 
-## Tests
-Hermes has been tested in an Atmega168 8-bit microcontroller, mounted in an Arduino Duemilanove. Testing has been conducted in an ad-hoc test jig.
+| Setting | Default | Meaning |
+|---|---|---|
+| `MAX_PTT_DOWN_TIME` | 3 min | TX time-out for a user |
+| `PTT_TIME` | 2 s | PTT hang time after the COR drops |
+| `FAN_TIME` | 5 s | Fan run-on time after transmitting stops |
+| `BEACON_TIME` | 10 min | Time between beacons |
+| `BEACON_START_TIMEOUT` | 2 s | Longest wait for the DFPlayer to start playing |
+| `BEACON_MAX_TIME` | 2 min | A beacon still playing after this is stopped. Must be longer than the long beacon. |
+| `QSO_DEBOUNCE_TIME` | 30 ms | How long the COR input must be stable before it counts |
+| `HERMES_DEBUG` | 1 | Serial logging of state changes. Set to 0 to turn off. |
 
-GitHub Actions builds the firmware with PlatformIO on every push and pull request, for the ATmega168 (`diecimilaatmega168`) and the Arduino Uno (`uno`). No unit tests have been developed yet.
+Times are in milliseconds. Keep the `UL` suffix on them (`180000UL`): an `int` on AVR is only 16 bits, so larger values without it overflow.
 
-To build locally, install [PlatformIO](https://platformio.org/) and run `pio run` (or `pio run -e diecimilaatmega168` for one board).
+The pin assignments are at the top of the same file. The beacon volume (20 of 30) and track numbers are in `src/Beacon.cpp` and `src/Beacon.h`.
+
+## How it works
+
+A timer interrupt runs every millisecond and advances the software timers (PTT hang time, fan run-on, TX time-out, beacon interval). The interrupt only sets flags. All the logic runs in `loop()`, in two state machines:
+
+**PTT controller** (`PTTController`)
+
+| Mode | What happens | Next |
+|---|---|---|
+| Idle | Transmitter off after the hang time, fan off after its run-on time | COR active → TX |
+| TX | Transmitter and fan on, TX time-out running | COR drops → Idle; time-out → Holding |
+| Holding | User timed out: transmitter released | COR drops → Idle |
+
+**Beacon controller** (`BeaconController`). Every `BEACON_TIME` it keys the transmitter and plays the short beacon if a QSO is in progress, or the long one if not. It waits for the DFPlayer's BUSY pin to go low (playback started) and then high again (playback finished), then releases the transmitter. If playback does not start within `BEACON_START_TIMEOUT`, or runs past `BEACON_MAX_TIME`, it gives up and releases the transmitter.
+
+The beacon keys the transmitter separately from the user's state. A beacon does not reset a user's time-out, and a user who has timed out stays cut off after the beacon.
+
+A 2-second watchdog resets the controller if `loop()` stops running.
+
+## Serial log
+
+With `HERMES_DEBUG` on, Hermes logs each state change at 9600 baud, for example:
+
+```
+Repeater Starting
+Init done
+PTT: TX
+PTT: idle
+Beacon: long
+Beacon: done
+PTT: time-out, holding
+```
+
+## Project layout
+
+```
+src/
+  RepeaterControl.ino   setup(), loop() and the 1 ms timer interrupt
+  Repeater.h            pins, times and logging switch
+  PTTController.*       PTT state machine and TX time-out
+  BeaconController.*    beacon state machine
+  PTT.*, FAN.*          outputs with hang time / run-on
+  QSOin.*               debounced COR input
+  Beacon.*              DFPlayer Mini driver wrapper
+  AbstractTimer.*       one-shot software timer base class
+  libraries/DFRobotPlayer/   bundled DFRobotDFPlayerMini library
+platformio.ini          PlatformIO boards
+BACKLOG.md              code review findings and open follow-ups
+```
+
+## Testing and known issues
+
+Hermes was tested on an ATmega168 in an Arduino Duemilanove, in an ad hoc test jig. There are no unit tests. CI checks that the firmware compiles for both boards.
+
+The fixes from the code review in [BACKLOG.md](BACKLOG.md) have not yet been tested on the repeater hardware. The open checks are listed at the end of that file.
 
 ## Contributors
-The control software has been written by
-José A. Esparza - [OZ/EA2ECV](https://www.qrz.com/db/ea2ecv)
 
-Additional team members working in the repeater updates are Roberto EA2EIE, Fernando EA2DLM and Dani EA2BB.
+Control software by José A. Esparza – [OZ/EA2ECV](https://www.qrz.com/db/ea2ecv).
 
-## Licenses
-The software is released under [Attribution CC BY](https://creativecommons.org/licenses/by/4.0/)
+Also working on the repeater updates: Roberto EA2EIE, Fernando EA2DLM and Dani EA2BB.
+
+## License
+
+The software is released under [Creative Commons Attribution (CC BY 4.0)](https://creativecommons.org/licenses/by/4.0/).
