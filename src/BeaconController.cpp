@@ -1,28 +1,14 @@
-
-
 #include "BeaconController.h"
+#include "Repeater.h"
 
-void BeaconController::triggered() {
-
-  Serial.println("Beacon timer expired: ");
-   // Determine if there is a QSO on-going or not 
-   if (_qsoIn->getState() == QSO_ACTIVE) {   // If there is QSO
-       //   -> maintain PTT 
-       _pttController->externalPTTrequest();
-       //   -> launch short beacon
-       _beacon->playShort();
-  }
-  else {    // If there is no QSO 
-       //   -> request and hold PTT until the beacon has been launched completely 
-       _pttController->externalPTTrequest();
-      //   -> launch long beacon
-      _beacon->playLong();
-  }
-
-  ATOMIC_BLOCK(ATOMIC_RESTORESTATE)
-  {
-    _state = BEACON_TX_ST;
-  }
+BeaconController::BeaconController(unsigned long updateInterval, Beacon * b, QSOin * in, PTTController * pttController)
+{
+  _updateInterval = updateInterval;
+  _beacon = b;
+  _qsoIn = in;
+  _pttController = pttController;
+  _state = BEACON_IDLE_ST;
+  _stateStart = 0;
 }
 
 void BeaconController::init() {
@@ -30,47 +16,61 @@ void BeaconController::init() {
   arm();
 }
 
-void BeaconController::stopActions() {}
+void BeaconController::triggered() {
+  // Interrupt context: only flag the beacon, runSTM() starts it.
+  if (_state == BEACON_IDLE_ST) {
+    _state = BEACON_START_ST;
+  }
+}
+
+void BeaconController::finish() {
+  _pttController->externalPTTrelease();
+  _state = BEACON_IDLE_ST;
+  arm(); // Next beacon
+}
 
 void BeaconController::runSTM() {
-  switch(_state) {
+  switch (_state) {
     case BEACON_IDLE_ST:
-      startedTx = false;
-        if (printed == false) {
-        Serial.print("## Idle");
-          printed = true;
-          _pttController->externalPTTrelease();
-        }
-    break;
-    case BEACON_TX_ST:
-        printed = false;
-        if (startedTx == false) {
-          delay(100);
-          Serial.print("## Initial TX delay");
-          startedTx= true;
-        }
-        Serial.println("Beacon on TX");
-        if (_beacon->getState() == BEACON_SENDING)
-        {
-          Serial.println("## SENDING");
-        }
-        else
-        {
-          Serial.println("TX done moving on to idle");
-          Serial.print(millis());
-          _state = BEACON_IDLE_ST;
-          arm();
-         }
-    break;
-  } 
-}
-    
-BeaconController::BeaconController(unsigned long updateInterval, Beacon * b, QSOin * in, PTTController * pttController) 
-{
-  _updateInterval = updateInterval;
-  _beacon = b;
-  _state = BEACON_IDLE_ST;
-  _qsoIn = in;
-  _pttController = pttController;
-}
+      break;
 
+    case BEACON_START_ST:
+      if (!_beacon->isReady()) {
+        LOG("Beacon: player not ready, skipped");
+        _state = BEACON_IDLE_ST;
+        arm();
+        break;
+      }
+      _pttController->externalPTTrequest();
+      if (_qsoIn->getState() == QSO_ACTIVE) {
+        LOG("Beacon: short");
+        _beacon->playShort();
+      } else {
+        LOG("Beacon: long");
+        _beacon->playLong();
+      }
+      _stateStart = millis();
+      _state = BEACON_WAIT_BUSY_ST;
+      break;
+
+    case BEACON_WAIT_BUSY_ST:
+      if (_beacon->isPlaying()) {
+        _state = BEACON_PLAYING_ST;
+      } else if (millis() - _stateStart > BEACON_START_TIMEOUT) {
+        LOG("Beacon: player did not start");
+        finish();
+      }
+      break;
+
+    case BEACON_PLAYING_ST:
+      if (!_beacon->isPlaying()) {
+        LOG("Beacon: done");
+        finish();
+      } else if (millis() - _stateStart > BEACON_MAX_TIME) {
+        LOG("Beacon: too long, stopped");
+        _beacon->stop();
+        finish();
+      }
+      break;
+  }
+}

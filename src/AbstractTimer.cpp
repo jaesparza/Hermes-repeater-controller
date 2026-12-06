@@ -1,38 +1,35 @@
-
-
 #include "AbstractTimer.h"
 #include "Arduino.h"
 
 #include <util/atomic.h>
 
-void AbstractTimer::update(unsigned long nowMillis) {
-
- ATOMIC_BLOCK(ATOMIC_RESTORESTATE) // variable being changed from an interrupt context, so, be atomic
- {
-  if (previousMillis == 0) { previousMillis = nowMillis; }
-  if (((nowMillis - previousMillis) > _updateInterval) && (_active == 1)) {
-    previousMillis = nowMillis;
-    //cli(); // disable interrupts
-    stop();
-    triggered();
-    //sei(); // enable interrupts
-  }
- }
+AbstractTimer::AbstractTimer()
+  : _updateInterval(0), _previousMillis(0), _active(false)
+{
 }
 
-void AbstractTimer::resetTimer() {
-  stop();
-  arm();
+// Called from the timer ISR, so interrupts are already disabled.
+void AbstractTimer::update(unsigned long nowMillis) {
+  if (_active && (nowMillis - _previousMillis) > _updateInterval) {
+    _active = false;
+    triggered();
+  }
 }
 
 void AbstractTimer::arm() {
-  if (_active == 0) {
-    previousMillis = 0; 
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) // Shared with the ISR
+  {
+    if (!_active) {
+      _previousMillis = millis();
+      _active = true;
+    }
   }
-  _active = 1;
 }
 
 void AbstractTimer::stop() {
-  _active = 0;
-  stopActions();
+  _active = false;
+}
+
+bool AbstractTimer::isActive() {
+  return _active;
 }

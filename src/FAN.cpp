@@ -1,43 +1,32 @@
-
 #include "FAN.h"
 #include "Arduino.h"
 
 FAN::FAN(int pin, unsigned long extraTime) {
   _pin = pin;
   _updateInterval = extraTime;
-  _releaseRequested = 0;
-  _fanState = 0;
-
-  this->off();
-}
-
-// Start the timer so the fan will stay on
-void FAN::requestOff() { 
-  if (_fanState == 1) {
-    if (_releaseRequested == 0) { // Release not requested
-        arm();    
-        _releaseRequested =1;
-    }
-  }
+  off();
 }
 
 void FAN::on() {
+  stop(); // Cancel a pending switch-off first so the ISR cannot undo this
   digitalWrite(_pin, HIGH);
-  _fanState = 1;
-  _releaseRequested = 0;
-  stop();
+  _fanOn = true;
+  _releaseRequested = false;
+}
+
+void FAN::requestOff() {
+  if (_fanOn && !_releaseRequested) {
+    _releaseRequested = true;
+    arm();
+  }
 }
 
 void FAN::off() {
   digitalWrite(_pin, LOW);
-  _fanState = 0;
-  _releaseRequested = 0;
+  _fanOn = false;
+  _releaseRequested = false;
 }
 
 void FAN::triggered() {
   off();
-  _releaseRequested = 0;
 }
-
-void FAN::stopActions() {}
-

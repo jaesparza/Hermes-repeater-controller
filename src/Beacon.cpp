@@ -1,52 +1,50 @@
-
-
 #include "Beacon.h"
 
 Beacon::Beacon()
 {
-  _softSerial = new SoftwareSerial(SOFT_RX,SOFT_TX);  
+  _softSerial = new SoftwareSerial(SOFT_RX, SOFT_TX);
+  _dfPlayer = new DFRobotDFPlayerMini();
+  _ready = false;
 }
 
-void Beacon::init()
+bool Beacon::init()
 {
   _softSerial->begin(9600);
-  _dfPlayer = new DFRobotDFPlayerMini();
-  
-  if(!_dfPlayer->begin(*_softSerial)) {  //Use softwareSerial to communicate with mp3.
-    Serial.println(F("Unable to begin:"));
-    Serial.println(F("1.Please recheck the connection!"));
-    Serial.println(F("2.Please insert the SD card!"));
-    
-    while(true); // Remove from production code, if this fails when the repeater is in the field, the system bricks...
+
+  if (!_dfPlayer->begin(*_softSerial)) {
+    // Keep the repeater running without beacons rather than stopping here.
+    LOG("DFPlayer not answering: check the wiring and the SD card. Beacons disabled.");
+    _ready = false;
+    return false;
   }
-  
+
   _dfPlayer->EQ(DFPLAYER_EQ_NORMAL);
-  _dfPlayer->volume(20);  //Set volume value. From 0 to 30
-
-//  attachInterrupt(digitalPinToInterrupt(IRQ_BEACON), Beacon::beaconISR, RISING);
+  _dfPlayer->volume(20);  // From 0 to 30
+  _ready = true;
+  return true;
 }
 
-
-void Beacon::setState(int s)
+bool Beacon::isReady()
 {
-  _sent = s;  
+  return _ready;
 }
 
-int Beacon::getState()
+bool Beacon::isPlaying()
 {
-  _sent = digitalRead(IRQ_BEACON);
-  Serial.println("##Beacon state: ");
-  Serial.print(_sent);
-  Serial.print("##");
-  return _sent;
+  return digitalRead(IRQ_BEACON) == BEACON_SENDING;
 }
 
 void Beacon::playShort()
 {
-  _dfPlayer->play(SHORT_BEACON_NUMBER);  
+  _dfPlayer->play(SHORT_BEACON_NUMBER);
 }
 
 void Beacon::playLong()
 {
-  _dfPlayer->play(LONG_BEACON_NUMBER);    
+  _dfPlayer->play(LONG_BEACON_NUMBER);
+}
+
+void Beacon::stop()
+{
+  _dfPlayer->stop();
 }

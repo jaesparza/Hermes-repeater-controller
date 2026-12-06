@@ -19,6 +19,8 @@
 // Repeater configuration file
 #include "Repeater.h"
 
+#include <avr/wdt.h>
+
 // HAL classes
 #include "PTT.h"
 #include "QSOin.h"
@@ -28,8 +30,6 @@
 // Control classes with the control STate Machines (STM)
 #include "PTTController.h"
 #include "BeaconController.h"
-
-volatile unsigned long currentMillis;
 
 // Pointers to the Hardware Abstraction Layer class instances
 Beacon * myBeacon;
@@ -41,19 +41,19 @@ FAN * fan;
 PTTController * pttControl;
 BeaconController * beaconController;
 
-// Global to indicate the state of the initialization between setup and loop contexts
-bool finalInit = !POST_SETUP_COMPLETE;
-
 void setup() {
-    
+  // The watchdog stays enabled across a watchdog reset: turn it off first.
+  MCUSR = 0;
+  wdt_disable();
+
   setupIOs();
-  
+
   Serial.begin(9600);
-  Serial.println("Repeater Starting");
-    
+  LOG("Repeater Starting");
+
   // Instantiate HAL
-  inQSO = new QSOin(QSO_IN);
-  ptt= new PTT(PTT_OUT,PTT_TIME);
+  inQSO = new QSOin(QSO_IN, QSO_DEBOUNCE_TIME);
+  ptt = new PTT(PTT_OUT, PTT_TIME);
   fan = new FAN(FAN_OUT, FAN_TIME);
   myBeacon = new Beacon();
 
@@ -61,43 +61,41 @@ void setup() {
   delay(INIT_DELAY); // Give some time to complete the initialization (Needed!)
 
   // Instantiate controllers
-  pttControl = new PTTController(ptt,inQSO,fan,MAX_PTT_DOWN_TIME);
-  beaconController = new BeaconController((unsigned long)BEACON_TIME,myBeacon,inQSO,pttControl);
- 
+  pttControl = new PTTController(ptt, inQSO, fan, MAX_PTT_DOWN_TIME);
+  beaconController = new BeaconController(BEACON_TIME, myBeacon, inQSO, pttControl);
+  beaconController->init();
+
   setupTimer();
+
+  // Reset the controller if loop() stops running for 2 seconds.
+  wdt_enable(WDTO_2S);
+  LOG("Init done");
 }
 
 void loop() {
+  wdt_reset();
 
-  if (finalInit != POST_SETUP_COMPLETE) { // For initialization outside the void setup function
-      //beaconController->arm();
-      beaconController->init();
-      Serial.println("Final init done");
-      finalInit = POST_SETUP_COMPLETE;    
-  } // Will run only once
-  
   // Run the control state machines (and do not do much more here!)
   pttControl->runSTM();
   beaconController->runSTM();
-
-  // Long functions will affect real-time performnace.
-  // Since the real-time constraints in this application are soft this is not an issue.
 }
 
-// ISR invoked every millisencond
-// Updated notion of time provided to all the classes that implement abstract timer.
-SIGNAL(TIMER0_COMPA_vect) 
+// ISR invoked every millisecond.
+// Updates the notion of time of all the classes that implement AbstractTimer.
+// Their triggered() methods run here, so they must stay short.
+ISR(TIMER0_COMPA_vect)
 {
-  currentMillis = millis();
-  ptt->update(currentMillis);
-  fan->update(currentMillis);
-  pttControl->update(currentMillis);
-  beaconController->update(currentMillis);
-} 
+  unsigned long now = millis();
+  ptt->update(now);
+  fan->update(now);
+  pttControl->update(now);
+  beaconController->update(now);
+}
 
 void setupIOs() {
+  digitalWrite(PTT_OUT, HIGH); // PTT is active low: set HIGH before it becomes an output
   pinMode(PTT_OUT, OUTPUT);
-  pinMode(QSO_IN, INPUT);
+  pinMode(QSO_IN, INPUT_PULLUP);
   pinMode(FAN_OUT, OUTPUT);
   pinMode(IRQ_BEACON, INPUT_PULLUP);
 }
